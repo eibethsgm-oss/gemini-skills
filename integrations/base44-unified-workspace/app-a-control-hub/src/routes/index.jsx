@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Activity, ArrowUpRight, Bot, CheckCircle2, CircleAlert, GitBranch, Layers3, Loader2, RefreshCw, ShieldCheck, Workflow } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
+import { buildWorkspaceTaskRecords } from "@/lib/workspace-plan";
 
 const lanes = [
   { key: "SEO", title: "Search Engine Optimization", items: ["Keyword and search-intent research", "Technical SEO and crawl health", "Content quality and internal links"] },
@@ -66,7 +67,6 @@ function ControlWorkspace() {
     setCreating(true);
     setError("");
     setNotice("");
-    const projectKey = crypto.randomUUID();
     const correlationId = crypto.randomUUID();
     try {
       const project = await base44.entities.WorkspaceProject.create({
@@ -76,21 +76,7 @@ function ControlWorkspace() {
         owner_user_id: user.id,
         version: 1,
       });
-      const taskRecords = lanes.flatMap((lane) => lane.items.map((title) => ({
-        task_id: crypto.randomUUID(),
-        project_id: project.id,
-        title,
-        description: `Workstream: ${lane.title}. Objective: ${objective}`,
-        status: "planned",
-        priority: lane.key === "GEO" ? "medium" : "high",
-        requested_by: user.id,
-        assigned_app: "app_b",
-        source_of_truth: "UCS App A WorkspaceTask",
-        idempotency_key: crypto.randomUUID(),
-        correlation_id: correlationId,
-        acceptance_criteria: ["Requirement ID assigned", "Expected and actual result recorded", "Evidence SHA-256 attached", "Reviewer approval recorded before external writes"],
-        version: 1,
-      })));
+      const taskRecords = buildWorkspaceTaskRecords({ projectId: project.id, objective, requesterId: user.id, correlationId, idFactory: () => crypto.randomUUID() });
       const createdTasks = await base44.entities.WorkspaceTask.bulkCreate(taskRecords);
       setProjects((current) => [project, ...current]);
       const newTasks = Array.isArray(createdTasks) ? createdTasks : (createdTasks?.items ?? []);

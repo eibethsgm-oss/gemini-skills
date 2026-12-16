@@ -77,5 +77,27 @@
     "Base44 native GitHub connector remains disconnected; this is a manual source snapshot, not continuous or bidirectional sync.",
     "App A and App B remain separate Base44 apps and databases; no inter-app dispatch/bridge is implemented.",
     "This snapshot contains source/config/docs/tests, not live application records, credentials, deployments, or production data."
-  ]
+  ],
+  "snapshot_representation": {
+    "exact_source_archives": [
+      {
+        "app": "app-a",
+        "path": "integrations/base44-unified-workspace/source-snapshots/2026-12-17/app-a-source.tar.gz",
+        "size_bytes": 178995,
+        "sha256": "ce10979574c00c5651b07fdc185b25ef9872154577d135a0297362f87bed33b0",
+        "git_blob_sha1": "d78899116d71afa1299d7fa914fa5f3986a101f8",
+        "byte_exact": true
+      },
+      {
+        "app": "app-b",
+        "path": "integrations/base44-unified-workspace/source-snapshots/2026-12-17/app-b-source.tar.gz",
+        "size_bytes": 163193,
+        "sha256": "08f5022332b217943cf639cb05d64cbd8e75f590e71ad5b5cd64a97014faa1f1",
+        "git_blob_sha1": "92a5d2c220dccc7f50373f582a153a444d06adaf",
+        "byte_exact": true
+      }
+    ],
+    "file_tree_projection": "Convenience UTF-8 text projection created through the Base44 read-file interface; line-ending normalization can occur. Use the exact .tar.gz archives as the canonical byte-for-byte recovery source.",
+    "per_file_sha256": "SHA256SUMS.txt values were generated against the original Base44 tracked files."
+  }
 }

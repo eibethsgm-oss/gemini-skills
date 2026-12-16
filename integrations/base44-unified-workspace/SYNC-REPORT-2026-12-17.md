@@ -33,3 +33,14 @@ The three user uploads were preserved in `source-imports/2026-12-17/base44-githu
 - App A and App B use separate databases. No cross-app task bridge, durable outbox, replay protection, retry/dead-letter processor or reconciliation service was added by this sync.
 - No production data, secrets, deployment state or credentials were copied.
 - No direct write to `main`; review is required through a Draft PR.
+
+## Byte-exact source archives
+
+The canonical source archives were generated directly from each Base44 feature branch with `git archive` and gzip. GitHub blob SHA-1 values were verified against the Base44 `git hash-object` output:
+
+| App | Archive | Size | SHA-256 | Git blob SHA-1 |
+|---|---|---:|---|---|
+| App A | `app-a-source.tar.gz` | 178,995 bytes | `ce10979574c00c5651b07fdc185b25ef9872154577d135a0297362f87bed33b0` | `d78899116d71afa1299d7fa914fa5f3986a101f8` |
+| App B | `app-b-source.tar.gz` | 163,193 bytes | `08f5022332b217943cf639cb05d64cbd8e75f590e71ad5b5cd64a97014faa1f1` | `92a5d2c220dccc7f50373f582a153a444d06adaf` |
+
+The tar.gz archives are the authoritative byte-exact recovery source. The individual UTF-8 file projection may normalize line endings and is for convenient code review only.

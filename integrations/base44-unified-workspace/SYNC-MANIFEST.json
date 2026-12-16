@@ -1,70 +1,81 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "2.0",
   "generated_at": "2026-12-17",
-  "status": "persistent-workspace-ui-implemented-bridge-pending",
   "repository": "eibethsgm-oss/gemini-skills",
-  "target_branch": "feature/ucs-unified-workspace-v1",
+  "sync_branch": "feature/base44-full-source-sync-2026-12-17",
   "base_branch": "main",
-  "base44_sources": {
-    "app_a": {
+  "base_commit": "11a406cf3d9b92f08e6ec2d10b42dfe2b185f965",
+  "sync_mode": "manual-one-way-source-snapshot",
+  "base44_apps": {
+    "app-a": {
+      "name": "UCS App A — Control Hub",
       "app_id": "6b1e634e256068919f1373a9",
-      "branch": "feature/base44-github-integration",
-      "checkpoint": "6b22e37f1724b05fea441a19",
-      "commit": "76d3039b56211a25a07456010679b442fefbd533",
-      "files": {
-        "src/routes/index.jsx": "7302931b9c63296b0386f4f0ac71a9381828b377e15da7b18f848648256dcd4f",
-        "src/lib/workspace-plan.js": "f678db548513bd8b6c6b7df54f8cef68979758c1ddec1ce0117a592bdb2683ad",
-        "tests/ucs/workspace-plan.test.js": "21eeedd952478dd4d3be5b1b70ce902065ab609d0461b01050d921424acb7dc8",
-        "package.json": "48e51bd3d2a94f84af0370486a37abc8eca3991c29ec7787e56e08b475de76bc",
-        "base44/entities/WorkspaceProject.jsonc": "91c09edc1a11228b84e9aa965e3b6a1f2e8749fc2b81e38605c4de1b65f182c1",
-        "base44/entities/WorkspaceTask.jsonc": "112f95ead633a2f42b1a5bd4731a9c215fedc04c96814fb6c9361d6b9bba2d34"
+      "branch_name": "feature/base44-github-integration",
+      "branch_id": "6b1e965cf93a07762cae8ab6",
+      "source_commit": "76d3039b56211a25a07456010679b442fefbd533",
+      "tracked_file_count": 138,
+      "snapshot_path": "integrations/base44-unified-workspace/source-snapshots/2026-12-17/app-a",
+      "validation": {
+        "tests": "15/15 passed",
+        "lint": "passed",
+        "build": "passed",
+        "working_tree": "clean after validation"
       }
     },
-    "app_b": {
+    "app-b": {
+      "name": "UCS App B — Development Workspace",
       "app_id": "6b1e63051c36f9e080e18701",
-      "branch": "feature/ucs-unified-workspace-v1",
-      "checkpoint": "6b22e23ad323b457d4bac384",
-      "commit": "5149537b7c457addc2b45fd0c87069da55c6d022",
-      "files": {
-        "src/routes/index.jsx": "e7e9aaba52c95c76f39614f59ddafa114ce28b86f803d8ce81260eb5547f36bc",
-        "src/lib/task-contract.js": "66c055e327aca1adec1cfe8f03288619ee2849c78a3332de7095f2bcf8063214",
-        "tests/ucs/task-contract.test.js": "27843a668166c993300346563c6d0b35ad6ef1afe9c973da5fdca9f8b71e571c",
-        "package.json": "748528f4a1e2176380e33aa12b2ab91133231c6f434d53b721c2f2fa9a27bfe9",
-        "base44/entities/DevelopmentTask.jsonc": "7837d8d5cb96f1acee4b95c5fe6e577ef1616bfd2aac77c77b1a390cec64a157"
+      "branch_name": "feature/ucs-unified-workspace-v1",
+      "branch_id": "6b22db578ae3d97d0452686a",
+      "source_commit": "5149537b7c457addc2b45fd0c87069da55c6d022",
+      "tracked_file_count": 114,
+      "snapshot_path": "integrations/base44-unified-workspace/source-snapshots/2026-12-17/app-b",
+      "validation": {
+        "tests": "4/4 passed",
+        "lint": "passed",
+        "build": "passed",
+        "working_tree": "clean after validation"
       }
     }
   },
-  "limitations": [
-    "App A and App B persist records in separate databases; no task dispatch or callback bridge is implemented.",
-    "No atomic replay claim, durable outbox, retry/dead-letter processor, or reconciliation service exists.",
-    "Base44 GitHub connector is disconnected; this PR is a manual source snapshot/review integration.",
-    "No provider OAuth scopes or external write permissions have been changed.",
-    "No merge or production deployment has occurred for this follow-up branch."
+  "user_upload_import": {
+    "archive_path": "integrations/base44-unified-workspace/source-imports/2026-12-17/base44-github-sync-imports.zip",
+    "archive_sha256": "fbb4da7a7b934d5361d8b12b4abf625a11c18d0fdcdc006642479c0041e35676",
+    "archive_size_bytes": 6828,
+    "files": [
+      {
+        "name": "README(2).md",
+        "sha256": "869ac7b9041e886179a0ef9e83916f816452dc093338faa3066eae531e54939b"
+      },
+      {
+        "name": "plugin(2).json",
+        "sha256": "ef827fb53da90c7006b5c7611b6cc273c8cf6f5fca2496b8ad6dd2a56eb67b04"
+      },
+      {
+        "name": "LICENSE(2).dat",
+        "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+      }
+    ],
+    "handling": "Preserved as an immutable import archive; not copied over canonical root files because README and plugin metadata are older than main."
+  },
+  "security_review": {
+    "tracked_secret_pattern_scan": "no matches for tested token/private-key patterns",
+    "sensitive_path_scan": "no tracked .env, .dev.vars, secrets or credential-named paths found",
+    "limitation": "Pattern scans are not a substitute for GitHub secret scanning or a full credential review."
+  },
+  "excluded_from_snapshot": [
+    "untracked files",
+    "node_modules",
+    "dist",
+    "build",
+    "coverage",
+    ".wrangler",
+    "runtime databases",
+    "environment files and local secrets"
   ],
-  "data_models": {
-    "app_a": {
-      "entities": [
-        "WorkspaceProject",
-        "WorkspaceTask",
-        "Execution",
-        "SystemConnection",
-        "SyncEvent",
-        "Approval",
-        "Evidence",
-        "AuditLog"
-      ],
-      "checkpoint": "6b22df1f064923bdc9fbfe3d",
-      "commit": "3c98560ed33fb2de491dd34e54611f840c3c57fe"
-    },
-    "app_b": {
-      "entities": [
-        "DevelopmentTask",
-        "DevelopmentExecution",
-        "TaskArtifact",
-        "InboundEventReceipt"
-      ],
-      "checkpoint": "6b22df21661a624a160b646f",
-      "commit": "1c727b41012bb12bc223e30def62395098835568"
-    }
-  }
+  "sync_boundaries": [
+    "Base44 native GitHub connector remains disconnected; this is a manual source snapshot, not continuous or bidirectional sync.",
+    "App A and App B remain separate Base44 apps and databases; no inter-app dispatch/bridge is implemented.",
+    "This snapshot contains source/config/docs/tests, not live application records, credentials, deployments, or production data."
+  ]
 }

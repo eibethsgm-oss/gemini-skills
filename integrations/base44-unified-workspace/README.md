@@ -1,34 +1,24 @@
-# UCS Unified Workspace v1.0 — Persistent Base44 integration
+# UCS Unified Workspace — Base44 source mirror
 
-This directory contains source snapshots from two Base44 apps. GitHub is the source of truth for code review and history; the Base44 apps currently maintain separate data stores.
+This directory stores reviewable source snapshots from the two Base44 UCS applications. The complete tracked-file snapshots for the 2026-12-17 export are under `source-snapshots/2026-12-17/`.
 
-## Implemented in Base44 feature branches
-- App A Control Hub: authenticated, owner-scoped persistent project and task creation.
-- App A plan builder: one objective creates one project and nine SEO/AEO/GEO tasks in App A.
-- App B Development Workspace: authenticated, owner-scoped persistent task listing, creation and status updates.
-- App B lifecycle: queued/received → running → succeeded.
-- Contract helpers and automated tests for both apps.
-- Entity definitions and evidence manifest.
+## Current source snapshots
 
-## Real integration boundaries
-- App A and App B use separate Base44 applications and separate databases.
-- App A writes project/task records to App A only; no App B dispatch occurs.
-- App B manages records in App B only; it does not receive App A tasks yet.
-- No signed inter-app bridge, durable outbox, atomic replay claim, retry/dead-letter processor, or reconciliation service is implemented.
-- Initial live data queries returned zero records; no sample records were seeded.
-- Base44's GitHub connector is disconnected. This PR is a source snapshot/review workflow, not continuous two-way app-to-repository sync.
-- Other provider connectors remain disconnected.
+- **App A — Control Hub:** Base44 branch `feature/base44-github-integration`, source commit `76d3039b56211a25a07456010679b442fefbd533`, 138 tracked files. Tests 15/15, lint and build passed.
+- **App B — Development Workspace:** Base44 branch `feature/ucs-unified-workspace-v1`, source commit `5149537b7c457addc2b45fd0c87069da55c6d022`, 114 tracked files. Tests 4/4, lint and build passed.
+- Each snapshot has a `SHA256SUMS.txt` file for per-file integrity verification.
 
-## Security
-- Workspace pages wait for authentication before reading private records.
-- Entity read/update/delete are owner-scoped through Base44's built-in `created_by_id`.
-- Current UI paths use the signed-in user context; they do not use service-role bypass.
-- Internal project/task creation does not publish content or write to external providers.
-- A future bridge must use HMAC, timestamp validation, strict schema validation, atomic replay claims, durable delivery and reconciliation. Check-then-insert in a regular entity is not sufficient for concurrent replay defense.
+## Sync semantics
 
-## Next integration gate
-Base44's GitHub connector currently reports `connected: false`. Before connecting it, choose:
-- **Shared:** one owner GitHub account serves all app users.
-- **App-user:** each app user connects their own GitHub account.
+GitHub is the review/history mirror for these exported source snapshots. This is a **manual, one-way source export**, not automatic or bidirectional synchronization. The Base44 native GitHub connector remains disconnected.
 
-No OAuth scopes or external write permissions have been changed.
+The snapshots include tracked source, configuration, documentation, tests and lockfiles. They exclude untracked files, environment files, credentials, runtime databases, dependency folders, build outputs and local caches.
+
+## Data and integration boundaries
+
+- App A and App B remain separate Base44 applications with separate databases.
+- App A does not dispatch tasks to App B. No signed inter-app bridge, durable outbox, atomic replay claim, retry/dead-letter processor or reconciliation service is implemented.
+- This source mirror does not copy live records, production data, credentials or deployment state.
+- The source upload archive is preserved separately under `source-imports/2026-12-17/`. Older uploaded README/plugin metadata are retained as evidence and do not replace the newer canonical repository files.
+
+See `SYNC-MANIFEST.json` and `SYNC-REPORT-2026-12-17.md` for source IDs, hashes, validation results and limitations.

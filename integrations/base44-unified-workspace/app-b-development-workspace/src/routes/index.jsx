@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Activity, CheckCircle2, FileCheck2, GitBranch, ListTodo, Loader2, Plus, RefreshCw, Search, Sparkles } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
+import { buildDevelopmentTaskRecord, nextDevelopmentTaskStatus } from "@/lib/task-contract";
 
 export const Route = createFileRoute("/")({
   ssr: false,
@@ -53,21 +54,9 @@ function DevelopmentWorkspace() {
     setSaving(true);
     setError("");
     setNotice("");
-    const taskId = crypto.randomUUID();
+    const taskRecord = buildDevelopmentTaskRecord({ title, lane, priority, idFactory: () => crypto.randomUUID() });
     try {
-      const created = await base44.entities.DevelopmentTask.create({
-        task_id: taskId,
-        correlation_id: crypto.randomUUID(),
-        title,
-        lane,
-        priority,
-        assigned_to: "Unassigned",
-        acceptance_criteria: [],
-        allowed_operations: [],
-        status: "queued",
-        source_event_id: crypto.randomUUID(),
-        contract_version: "1.0",
-      });
+      const created = await base44.entities.DevelopmentTask.create(taskRecord);
       setTasks((current) => [created, ...current]);
       setDraft("");
       setNotice("Task saved to the persistent DevelopmentTask store.");
@@ -79,9 +68,7 @@ function DevelopmentWorkspace() {
   }
 
   async function advance(task) {
-    const next = task.status === "queued" || task.status === "received"
-      ? "running"
-      : task.status === "running" ? "succeeded" : null;
+    const next = nextDevelopmentTaskStatus(task.status);
     if (!next || busyId) return;
     setBusyId(task.id);
     setError("");

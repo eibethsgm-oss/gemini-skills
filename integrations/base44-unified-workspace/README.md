@@ -1,20 +1,34 @@
-# UCS Unified Workspace v1.0 — Base44 integration snapshot
+# UCS Unified Workspace v1.0 — Base44 integration
 
-This directory mirrors the reviewed Base44 UI prototype and its draft contracts into the UCS GitHub repository. GitHub remains the source of truth for source code and review history; Base44 remains the hosted app workspace. This is a source snapshot, not an automated bidirectional sync connector.
+This directory contains a reviewed source snapshot of two Base44 apps. GitHub is the source of truth for code review and history; each Base44 app currently has an independent database.
 
-## Components
-- `app-a-control-hub/src/routes/index.jsx`: Central Orchestrator UI, system status, SEO/AEO/GEO strategy selection, governance and evidence status.
-- `app-b-development-workspace/src/routes/index.jsx`: development task board and evidence checklist.
-- `docs/IMPLEMENTATION-SPEC-APP-A.md`: App A control-plane specification.
-- `docs/IMPLEMENTATION-SPEC-APP-B.md`: App B execution-plane specification.
-- `docs/SEO-AEO-GEO-STRATEGY.md`: visibility strategy and measurement model.
-- `SYNC-MANIFEST.json`: source branch/checkpoint references and SHA-256 values.
+## Implemented
+- App A Control Hub: authenticated, owner-scoped persistent project and task creation.
+- App A plan builder: one objective creates one project and nine SEO/AEO/GEO tasks in App A's persistent store.
+- App B Development Workspace: authenticated, owner-scoped persistent task listing, creation and status updates.
+- App B task lifecycle: queued/received → running → succeeded.
+- Contract helpers and automated tests for both apps.
+- Entity definitions and implementation evidence are mirrored in this repository.
 
-## Important implementation boundary
-The two UI routes are prototypes. Task state is local React state; no persistent task store, signed App A/App B bridge, durable outbox, cross-app event delivery, or live provider synchronization is implemented. Connector labels are status disclosures, not proof of live connectivity.
+## Real integration boundaries
+- App A and App B are separate Base44 apps with separate data stores.
+- App A creates project/tasks in App A only. It does not dispatch tasks to App B.
+- App B manages records created in its own store. It does not receive App A tasks yet.
+- No signed inter-app bridge, durable outbox, atomic replay claim, retry processor or reconciliation service is implemented.
+- No sample records were seeded. Initial live entity queries returned zero records.
+- Base44's GitHub connector is disconnected. This PR is a source/review snapshot, not continuous two-way app-to-repository sync.
+- Other provider connectors remain disconnected.
 
-## Safety
-- All changes are isolated to the feature branch and proposed through a draft PR to `main`.
-- Do not merge, deploy, publish, or activate external write scopes without explicit approval.
-- GitHub repository data remains authoritative for code, branches, PRs and CI.
-- Each provider remains authoritative for its own records.
+## Security
+- Workspace pages require an authenticated session before accessing personal data.
+- Entity read/update/delete rules are owner-scoped using Base44's built-in `created_by_id`.
+- Current UI data calls run as the signed-in user; no service-role bypass is used for these paths.
+- Creating plans only creates internal records; it does not publish content or write to external providers.
+- A future inter-app bridge must use HMAC authentication, timestamp validation, strict payload validation, atomic replay claims, durable delivery and reconciliation. A non-atomic check-then-insert against a normal entity is not sufficient against concurrent replay.
+
+## Next integration gate
+Before connecting GitHub inside Base44, choose the connector mode:
+- **Shared:** one owner GitHub account serves all app users.
+- **App-user:** each app user connects their own GitHub account.
+
+The connector currently reports `connected: false`; no OAuth scopes have been requested or changed.

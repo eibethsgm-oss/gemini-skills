@@ -59,6 +59,7 @@ test('outbox enqueue is idempotent for same event and rejects changed payload', 
   const record = createOutboxEnvelope({ eventId: taskId, taskId: correlationId, idempotencyKey: 'idem-key-00000001', payloadSha256: 'a'.repeat(64), body: '{}' });
   assert.equal((await enqueueOutbox(s, record)).duplicate, false);
   assert.equal((await enqueueOutbox(s, record)).duplicate, true);
+  await assert.rejects(() => enqueueOutbox(s, { ...record, eventId: correlationId }), { code: 'IDEMPOTENCY_CONFLICT' });
   await assert.rejects(() => enqueueOutbox(s, { ...record, payloadSha256: 'b'.repeat(64) }), { code: 'IDEMPOTENCY_CONFLICT' });
 });
 
@@ -77,6 +78,7 @@ test('dispatch signs canonical payload and stores raw body digest', async () => 
   assert.equal(queued.accepted, true);
   assert.equal(queued.request.signature.length, 64);
   assert.equal(queued.record.payloadSha256, createHash('sha256').update(queued.request.rawBody).digest('hex'));
+  assert.equal(queued.record.requestAuth.signature, queued.request.signature);
 });
 
 test('receiver accepts first delivery and rejects a replayed nonce', async () => {

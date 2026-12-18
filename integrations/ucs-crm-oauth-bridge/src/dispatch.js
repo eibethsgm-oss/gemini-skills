@@ -33,26 +33,27 @@ export function validateDispatchEvent(event) {
   return true;
 }
 
-export async function enqueueDispatch({ store, event, signingSecret, path = '/api/public-routes/ucs-dispatch', timestamp = String(Date.now()), nonce = randomUUID() }) {
+export async function enqueueDispatch({ store, event }) {
   validateDispatchEvent(event);
-  if (!signingSecret) throw new TypeError('Signing secret is required');
-  const body = canonicalJson(event), rawBody = Buffer.from(body);
-  const signature = signRequest({ secret: signingSecret, timestamp, nonce, method: 'POST', path, rawBody });
+  const body = canonicalJson(event);
+  const rawBody = Buffer.from(body);
   const record = createOutboxEnvelope({
     eventId: event.event_id, taskId: event.task_id, idempotencyKey: event.idempotency_key,
-    payloadSha256: createHash('sha256').update(rawBody).digest('hex'), body,
-    requestAuth: { timestamp, nonce, signature, method: 'POST', path }
+    payloadSha256: createHash('sha256').update(rawBody).digest('hex'), body
   });
-  const queued = await enqueueOutbox(store, record);
-  return { ...queued, request: { timestamp, nonce, signature, method: 'POST', path, rawBody } };
+  return enqueueOutbox(store, record);
 }
 
-export async function deliverOne({ store, workerId, transport, maxAttempts = 8 }) {
-  if (typeof transport !== 'function') throw new TypeError('A delivery transport is required');
+export async function deliverOne({ store, workerId, transport, signingSecret, path = '/api/public-routes/ucs-dispatch', maxAttempts = 8, nowMs = Date.now() }) {
+  if (typeof transport !== 'function' || !signingSecret) throw new TypeError('A delivery transport and signing secret are required');
   const leased = await claimOutbox(store, { workerId, maxAttempts });
   if (!leased) return { delivered: false, reason: 'empty' };
   try {
-    const response = await transport({ body: leased.body, eventId: leased.eventId, payloadSha256: leased.payloadSha256, auth: leased.requestAuth });
+    const timestamp = String(nowMs), nonce = randomUUID();
+    const rawBody = Buffer.from(leased.body);
+    const requestAuth = { timestamp, nonce, signature: signRequest({ secret: signingSecret, timestamp, nonce, method: 'POST', path, rawBody }), method: 'POST', path };
+    await updateLeaseAuth(store, { eventId: leased.eventId, workerId, requestAuth });
+    const response = await transport({ body: leased.body, eventId: leased.eventId, payloadSha256: leased.payloadSha256, auth: requestAuth });
     if (!response?.ok) {
       const state = leased.attempts >= maxAttempts ? 'dead' : 'retry';
       await finishOutbox(store, { eventId: leased.eventId, workerId, outcome: state, errorCode: response?.code ?? 'transport_error', maxAttempts });

@@ -12,7 +12,9 @@ This package establishes a provider-neutral security and policy boundary for UCS
 - CRM write-plan generation only. No HTTP client or write function exists.
 - Contact and Deal plans are always held until legal counterparty, authorized contact, opportunity scope, commercial terms, currency, forecast basis, and Owner approval are evidenced.
 - Existing Company updates are preview-only and require Owner approval. New Company creation is held for duplicate review and approval.
-- Durable outbox API with unique event/idempotency identity, worker leases, bounded retries, dead-letter handling, and persisted signed request metadata.\n- PostgreSQL adapter and migration for atomic outbox claims, replay nonce claims, and inbound event receipts.\n- App A dispatch event creation with current Owner approval and capability-scope checks; App B HMAC verification, nonce replay protection, authorization hook, receipt deduplication, and execution callback contract.
+- Durable outbox API with unique event/idempotency identity, worker leases, bounded retries, dead-letter handling, and persisted signed request metadata.
+- PostgreSQL adapter and migration for atomic outbox claims, replay nonce claims, and inbound event receipts.
+- App A dispatch event creation with current Owner approval and capability-scope checks; App B HMAC verification, nonce replay protection, authorization hook, receipt deduplication, and execution callback contract.
 - Node built-in tests; no runtime dependencies.
 
 ## Trust boundaries and deployment requirements
@@ -42,8 +44,9 @@ No dependency installation is required. CI must be run on the dedicated implemen
 - OAuth connection or user consent flow activation.
 - Live HubSpot/GitHub API requests or CRM record writes.
 - Common Room / Consensus ingestion or licensing.
-- Base44 application source modification or deployment.
-- Applying the SQL migration to a real database, secret-manager provisioning, tenant isolation middleware, retention jobs, production monitoring, and real inter-app transport.\n- Live Base44 inbound/outbound endpoints: App A/B contain pure contract modules only; the platform does not currently expose an enabled workflow/outbox integration in these branches.
+- Live Base44 inbound/outbound endpoints or deployment; App A/B pure contract modules are included, but no active inter-app transport is enabled.
+- Applying the SQL migration to a real database, secret-manager provisioning, tenant isolation middleware, retention jobs, production monitoring, and real inter-app transport.
+- Live Base44 inbound/outbound endpoints: App A/B contain pure contract modules only; the platform does not currently expose an enabled workflow/outbox integration in these branches.
 - Merge to `main`, production release, rollback, or restore.
 
 ## Traceability

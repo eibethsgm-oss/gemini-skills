@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS ucs_outbox (
   last_error text,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
-  CHECK ((state = 'leased') = (lease_owner IS NOT NULL AND lease_until IS NOT NULL))
+  CHECK ((state = 'leased' AND lease_owner IS NOT NULL AND lease_until IS NOT NULL) OR (state <> 'leased' AND lease_owner IS NULL AND lease_until IS NULL))
 );
 CREATE INDEX IF NOT EXISTS ucs_outbox_ready_idx ON ucs_outbox (available_at, created_at) WHERE state IN ('pending','retry');
 CREATE INDEX IF NOT EXISTS ucs_outbox_expired_lease_idx ON ucs_outbox (lease_until) WHERE state='leased';

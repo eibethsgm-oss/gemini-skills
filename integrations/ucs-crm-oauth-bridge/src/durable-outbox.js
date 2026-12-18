@@ -1,17 +1,16 @@
 const STATES = new Set(['pending', 'leased', 'retry', 'sent', 'dead']);
 
 export function assertDurableStore(store) {
-  const methods = ['insertOutbox', 'claimOutbox', 'finishOutbox', 'claimNonce', 'claimInboundReceipt'];
+  const methods = ['insertOutbox', 'claimOutbox', 'finishOutbox', 'updateLeaseAuth', 'claimNonce', 'claimInboundReceipt'];
   for (const method of methods) if (typeof store?.[method] !== 'function') throw new TypeError('Durable store missing ' + method + '()');
   if (store.durable !== true || store.atomic !== true) throw new Error('Store must guarantee durable=true and atomic=true');
   return store;
 }
 
-export function createOutboxEnvelope({ eventId, taskId, idempotencyKey, payloadSha256, body, requestAuth, createdAt = new Date().toISOString() }) {
+export function createOutboxEnvelope({ eventId, taskId, idempotencyKey, payloadSha256, body, requestAuth = null, createdAt = new Date().toISOString() }) {
   if (![eventId, taskId, idempotencyKey].every((v) => typeof v === 'string' && v.length > 0)) throw new TypeError('eventId, taskId and idempotencyKey are required');
   if (!/^[a-f0-9]{64}$/.test(payloadSha256 ?? '')) throw new TypeError('payloadSha256 must be lowercase SHA-256 hex');
   if (!body || typeof body !== 'string') throw new TypeError('body must be canonical JSON text');
-  if (!requestAuth || !requestAuth.timestamp || !requestAuth.nonce || !requestAuth.signature || requestAuth.method !== 'POST' || !requestAuth.path) throw new TypeError('Signed request metadata is required');
   return { eventId, taskId, idempotencyKey, payloadSha256, body, requestAuth, state: 'pending', attempts: 0, createdAt, updatedAt: createdAt };
 }
 
@@ -29,6 +28,14 @@ export async function claimOutbox(store, { workerId, now = new Date().toISOStrin
   assertDurableStore(store);
   if (!workerId || !Number.isSafeInteger(leaseMs) || leaseMs < 1000 || !Number.isSafeInteger(maxAttempts) || maxAttempts < 1) throw new TypeError('Invalid lease parameters');
   return store.claimOutbox({ workerId, now, leaseUntil: new Date(Date.parse(now) + leaseMs).toISOString(), maxAttempts });
+}
+
+export async function updateLeaseAuth(store, { eventId, workerId, requestAuth }) {
+  assertDurableStore(store);
+  if (!eventId || !workerId || !requestAuth?.signature) throw new TypeError('Lease and signed attempt metadata are required');
+  const updated = await store.updateLeaseAuth({ eventId, workerId, requestAuth });
+  if (!updated) throw Object.assign(new Error('Lease lost before delivery'), { code: 'LEASE_LOST' });
+  return updated;
 }
 
 export async function finishOutbox(store, { eventId, workerId, outcome, now = new Date().toISOString(), errorCode = null, maxAttempts = 8 }) {

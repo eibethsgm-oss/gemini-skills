@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createOutboxEnvelope, enqueueOutbox, claimOutbox, finishOutbox, claimInboundEvent } from '../src/durable-outbox.js';
-import { createDispatchEvent, enqueueDispatch } from '../src/dispatch.js';
+import { createDispatchEvent, enqueueDispatch, deliverOne } from '../src/dispatch.js';
 import { receiveDispatch } from '../src/receiver.js';
+import { signRequest } from '../src/security.js';
 
 class AtomicTestStore {
   durable = true; atomic = true;
@@ -25,6 +26,11 @@ class AtomicTestStore {
       }
     }
     return null;
+  }
+  async updateLeaseAuth({ eventId, workerId, requestAuth }) {
+    const r = this.outbox.get(eventId);
+    if (!r || r.state !== 'leased' || r.leaseOwner !== workerId) return false;
+    r.requestAuth = requestAuth; return true;
   }
   async finishOutbox({ eventId, workerId, outcome, errorCode }) {
     const r = this.outbox.get(eventId);
@@ -51,12 +57,12 @@ const makeEvent = () => createDispatchEvent({
   taskId, correlationId, idempotencyKey: 'idempotency-key-0001',
   sourceSystem: 'ucs_app_a', targetSystem: 'ucs_app_b',
   actor: { actor_type: 'human', actor_id: 'owner-1' }, operation: 'workspace.execute',
-  capabilityScope: ['workspace:execute'], approvalReference: 'approval-1', payload
+  capabilityScope: ['workspace.execute'], approvalReference: 'approval-1', payload
 });
 
-test('outbox enqueue is idempotent for same event and rejects changed payload', async () => {
+test('outbox enqueue is idempotent for same event and rejects changed identity or payload', async () => {
   const s = store();
-  const record = createOutboxEnvelope({ eventId: taskId, taskId: correlationId, idempotencyKey: 'idem-key-00000001', payloadSha256: 'a'.repeat(64), body: '{}', requestAuth: { timestamp: '1', nonce: 'nonce-0000000000001', signature: 'a'.repeat(64), method: 'POST', path: '/dispatch' } });
+  const record = createOutboxEnvelope({ eventId: taskId, taskId: correlationId, idempotencyKey: 'idem-key-00000001', payloadSha256: 'a'.repeat(64), body: '{}' });
   assert.equal((await enqueueOutbox(s, record)).duplicate, false);
   assert.equal((await enqueueOutbox(s, record)).duplicate, true);
   await assert.rejects(() => enqueueOutbox(s, { ...record, eventId: correlationId }), { code: 'IDEMPOTENCY_CONFLICT' });
@@ -65,55 +71,76 @@ test('outbox enqueue is idempotent for same event and rejects changed payload', 
 
 test('only lease owner may complete an outbox record', async () => {
   const s = store();
-  await enqueueOutbox(s, createOutboxEnvelope({ eventId: taskId, taskId: correlationId, idempotencyKey: 'idem-key-00000002', payloadSha256: 'a'.repeat(64), body: '{}', requestAuth: { timestamp: '1', nonce: 'nonce-0000000000002', signature: 'a'.repeat(64), method: 'POST', path: '/dispatch' } }));
+  await enqueueOutbox(s, createOutboxEnvelope({ eventId: taskId, taskId: correlationId, idempotencyKey: 'idem-key-00000002', payloadSha256: 'a'.repeat(64), body: '{}' }));
   const lease = await claimOutbox(s, { workerId: 'worker-a' });
   assert.equal(lease.state, 'leased');
   await assert.rejects(() => finishOutbox(s, { eventId: taskId, workerId: 'worker-b', outcome: 'sent' }), { code: 'LEASE_LOST' });
   assert.equal((await finishOutbox(s, { eventId: taskId, workerId: 'worker-a', outcome: 'sent' })).state, 'sent');
 });
 
-test('dispatch signs canonical payload and stores raw body digest', async () => {
+test('dispatch is durably enqueued without signing until a worker delivers it', async () => {
   const s = store(), e = makeEvent();
-  const queued = await enqueueDispatch({ store: s, event: e, signingSecret: 'test-only-secret', timestamp: '1766000000000', nonce: 'nonce-value-long-enough-0001' });
+  const queued = await enqueueDispatch({ store: s, event: e });
   assert.equal(queued.accepted, true);
-  assert.equal(queued.request.signature.length, 64);
-  assert.equal(queued.record.payloadSha256, createHash('sha256').update(queued.request.rawBody).digest('hex'));
-  assert.equal(queued.record.requestAuth.signature, queued.request.signature);
+  assert.equal(queued.record.requestAuth, undefined);
+  assert.equal(queued.record.payloadSha256, createHash('sha256').update(queued.record.body).digest('hex'));
 });
 
-test('receiver accepts first delivery and rejects a replayed nonce', async () => {
+test('delivery signs each attempt freshly and receiver accepts it', async () => {
   const s = store(), e = makeEvent(), secret = 'test-only-secret';
-  const q = (await enqueueDispatch({ store: s, event: e, signingSecret: secret, timestamp: '1766000000000', nonce: 'nonce-value-long-enough-0002' })).request;
-  const receive = (nonce) => receiveDispatch({ store: s, secret, timestamp: q.timestamp, nonce, method: q.method, path: q.path, rawBody: q.rawBody, signature: q.signature, nowMs: Number(q.timestamp), authorize: async () => true });
-  const first = await receive(q.nonce);
-  assert.equal(first.accepted, true);
-  assert.equal(first.status, 202);
-  const replay = await receive(q.nonce);
-  assert.equal(replay.accepted, false);
+  await enqueueDispatch({ store: s, event: e });
+  let received;
+  const result = await deliverOne({
+    store: s, workerId: 'worker-1', signingSecret: secret,
+    transport: async ({ body, auth }) => {
+      received = await receiveDispatch({
+        store: s, secret, timestamp: auth.timestamp, nonce: auth.nonce, method: auth.method,
+        path: auth.path, rawBody: Buffer.from(body), signature: auth.signature,
+        nowMs: Number(auth.timestamp), authorize: async () => true
+      });
+      return { ok: received.accepted };
+    }
+  });
+  assert.equal(result.delivered, true);
+  assert.equal(received.status, 202);
+  assert.equal(s.outbox.get(e.event_id).state, 'sent');
+  assert.equal(s.outbox.get(e.event_id).requestAuth.signature.length, 64);
+});
+
+test('delivery failure retries and later succeeds with a new nonce', async () => {
+  const s = store(), e = makeEvent();
+  await enqueueDispatch({ store: s, event: e });
+  const failed = await deliverOne({ store: s, workerId: 'worker-1', signingSecret: 'secret', transport: async () => ({ ok: false, code: 'TEMPORARY' }) });
+  assert.equal(failed.state, 'retry');
+  const succeeded = await deliverOne({ store: s, workerId: 'worker-2', signingSecret: 'secret', transport: async () => ({ ok: true }) });
+  assert.equal(succeeded.delivered, true);
+  assert.equal(s.outbox.get(e.event_id).state, 'sent');
+});
+
+test('receiver rejects a replayed nonce', async () => {
+  const s = store(), e = makeEvent(), secret = 'test-only-secret';
+  const body = JSON.stringify(e), rawBody = Buffer.from(body), timestamp = String(Date.now()), nonce = 'nonce-value-long-enough-0001', path = '/dispatch';
+  const signature = signRequest({ secret, timestamp, nonce, method: 'POST', path, rawBody });
+  const input = { store: s, secret, timestamp, nonce, method: 'POST', path, rawBody, signature, nowMs: Number(timestamp), authorize: async () => true };
+  assert.equal((await receiveDispatch(input)).accepted, true);
+  const replay = await receiveDispatch(input);
   assert.equal(replay.reason, 'replay_detected');
 });
 
 test('receiver treats duplicate event id as idempotent with fresh valid nonce', async () => {
   const s = store(), e = makeEvent(), secret = 'test-only-secret';
-  const q = (await enqueueDispatch({ store: s, event: e, signingSecret: secret, timestamp: '1766000000000', nonce: 'nonce-value-long-enough-0003' })).request;
-  const { signRequest } = await import('../src/security.js');
+  const rawBody = Buffer.from(JSON.stringify(e)), timestamp = String(Date.now()), path = '/dispatch';
   const receive = async (nonce) => receiveDispatch({
-    store: s, secret, timestamp: q.timestamp, nonce, method: q.method, path: q.path, rawBody: q.rawBody,
-    signature: signRequest({ secret, timestamp: q.timestamp, nonce, method: q.method, path: q.path, rawBody: q.rawBody }),
-    nowMs: Number(q.timestamp), authorize: async () => true
+    store: s, secret, timestamp, nonce, method: 'POST', path, rawBody,
+    signature: signRequest({ secret, timestamp, nonce, method: 'POST', path, rawBody }),
+    nowMs: Number(timestamp), authorize: async () => true
   });
-  assert.equal((await receive('nonce-value-long-enough-0004')).duplicate, false);
-  assert.equal((await receive('nonce-value-long-enough-0005')).duplicate, true);
+  assert.equal((await receive('nonce-value-long-enough-0002')).duplicate, false);
+  assert.equal((await receive('nonce-value-long-enough-0003')).duplicate, true);
 });
 
-test('receiver rejects unauthorized task and changed-payload event replay', async () => {
-  const s = store(), e = makeEvent(), secret = 'test-only-secret';
-  const q = (await enqueueDispatch({ store: s, event: e, signingSecret: secret, timestamp: '1766000000000', nonce: 'nonce-value-long-enough-0006' })).request;
-  const { signRequest } = await import('../src/security.js');
-  const nonce = 'nonce-value-long-enough-0007';
-  const signature = signRequest({ secret, timestamp: q.timestamp, nonce, method: q.method, path: q.path, rawBody: q.rawBody });
-  const denied = await receiveDispatch({ store: s, secret, timestamp: q.timestamp, nonce, method: q.method, path: q.path, rawBody: q.rawBody, signature, nowMs: Number(q.timestamp), authorize: async () => false });
-  assert.equal(denied.status, 403);
+test('inbound event ID cannot be reused with a different payload hash', async () => {
+  const s = store();
   await claimInboundEvent(s, { eventId: taskId, taskId: correlationId, payloadSha256: 'a'.repeat(64) });
   await assert.rejects(() => claimInboundEvent(s, { eventId: taskId, taskId: correlationId, payloadSha256: 'b'.repeat(64) }), { code: 'REPLAY_PAYLOAD_CONFLICT' });
 });

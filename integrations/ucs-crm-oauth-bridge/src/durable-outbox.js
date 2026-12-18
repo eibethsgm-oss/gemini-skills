@@ -18,7 +18,7 @@ export async function enqueueOutbox(store, record) {
   assertDurableStore(store);
   const result = await store.insertOutbox(record);
   if (!result || !['inserted', 'existing'].includes(result.kind)) throw new Error('Store returned an invalid insert result');
-  if (result.record.payloadSha256 !== record.payloadSha256 || result.record.idempotencyKey !== record.idempotencyKey) {
+  if (result.record.eventId !== record.eventId || result.record.taskId !== record.taskId || result.record.payloadSha256 !== record.payloadSha256 || result.record.idempotencyKey !== record.idempotencyKey) {
     throw Object.assign(new Error('Idempotency conflict: existing event has different identity or payload'), { code: 'IDEMPOTENCY_CONFLICT' });
   }
   return { accepted: true, duplicate: result.kind === 'existing', record: result.record };

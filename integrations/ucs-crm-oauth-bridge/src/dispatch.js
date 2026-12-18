@@ -40,7 +40,8 @@ export async function enqueueDispatch({ store, event, signingSecret, path = '/ap
   const signature = signRequest({ secret: signingSecret, timestamp, nonce, method: 'POST', path, rawBody });
   const record = createOutboxEnvelope({
     eventId: event.event_id, taskId: event.task_id, idempotencyKey: event.idempotency_key,
-    payloadSha256: createHash('sha256').update(rawBody).digest('hex'), body
+    payloadSha256: createHash('sha256').update(rawBody).digest('hex'), body,
+    requestAuth: { timestamp, nonce, signature, method: 'POST', path }
   });
   const queued = await enqueueOutbox(store, record);
   return { ...queued, request: { timestamp, nonce, signature, method: 'POST', path, rawBody } };
@@ -51,7 +52,7 @@ export async function deliverOne({ store, workerId, transport, maxAttempts = 8 }
   const leased = await claimOutbox(store, { workerId, maxAttempts });
   if (!leased) return { delivered: false, reason: 'empty' };
   try {
-    const response = await transport({ body: leased.body, eventId: leased.eventId, payloadSha256: leased.payloadSha256 });
+    const response = await transport({ body: leased.body, eventId: leased.eventId, payloadSha256: leased.payloadSha256, auth: leased.requestAuth });
     if (!response?.ok) {
       const state = leased.attempts >= maxAttempts ? 'dead' : 'retry';
       await finishOutbox(store, { eventId: leased.eventId, workerId, outcome: state, errorCode: response?.code ?? 'transport_error', maxAttempts });

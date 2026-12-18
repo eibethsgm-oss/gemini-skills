@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS ucs_outbox (
   idempotency_key text NOT NULL UNIQUE,
   payload_sha256 char(64) NOT NULL CHECK (payload_sha256 ~ '^[a-f0-9]{64}$'),
   body text NOT NULL,
-  request_auth jsonb NOT NULL, 
+  request_auth jsonb, 
   state text NOT NULL CHECK (state IN ('pending','leased','retry','sent','dead')),
   attempts integer NOT NULL DEFAULT 0 CHECK (attempts >= 0),
   lease_owner text,

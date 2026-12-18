@@ -179,7 +179,7 @@ The Base44 sync report records these archive hashes:
 
 The existing root README on `main` has Git blob SHA-1 `3612fd23546967def5d4d35f353980095fe34eff`; this is **not** a SHA-256 digest. The consolidated README's SHA-256 must be recorded against the exact committed file bytes in the feature-branch evidence record.
 
-For every release or sync, preserve repository, branch, base/head commit SHAs, source revision, changed paths, test commands, CI run/job URLs, SHA-256 manifests, reviewer decision, and residual risks. See [AI Security Governance](AI_SECURITY_GOVERNANCE.md) for evidence expectations.
+For this README change, see the [traceability record](docs/README-TRACEABILITY-2026-12-18.md) and [SHA-256 manifest](docs/README-SHA256SUMS-2026-12-18.txt). For every release or sync, preserve repository, branch, base/head commit SHAs, source revision, changed paths, test commands, CI run/job URLs, SHA-256 manifests, reviewer decision, and residual risks. See [AI Security Governance](AI_SECURITY_GOVERNANCE.md) for evidence expectations.
 
 ## 14. Installation & Developer Guide
 

@@ -1,0 +1,35 @@
+name: UCS CRM OAuth Bridge CI
+
+on:
+  pull_request:
+    paths:
+      - "integrations/ucs-crm-oauth-bridge/**"
+      - ".github/workflows/ucs-crm-bridge-ci.yml"
+  push:
+    branches:
+      - "feature/ucs-crm-oauth-integration-draft-2026-12-18"
+    paths:
+      - "integrations/ucs-crm-oauth-bridge/**"
+      - ".github/workflows/ucs-crm-bridge-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Node ${{ matrix.node }} tests
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22]
+    defaults:
+      run:
+        working-directory: integrations/ucs-crm-oauth-bridge
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Syntax and unit tests
+        run: npm run check

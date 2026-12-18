@@ -1,0 +1,51 @@
+# UCS CRM / OAuth Bridge — Draft 0.1.0
+
+**Status:** Draft implementation / non-production / no live connector enabled.
+
+This package establishes a provider-neutral security and policy boundary for UCS workspace events and CRM synchronization. It is deliberately unable to call HubSpot, GitHub, Common Room, Consensus, or Base44 APIs. No credentials, tokens, customer records, or provider SDKs are included.
+
+## Implemented in this draft
+
+- HMAC-SHA256 request signing over timestamp, nonce, method, path, and the hash of the exact raw request body.
+- Timestamp-window validation, constant-time signature comparison, and an injected atomic nonce-claim contract for replay protection.
+- OAuth authorization-code + PKCE S256 material and one-time state transaction contract. State/verifier storage is injected and must be server-side, encrypted at rest, TTL-bound, and atomically consumed.
+- CRM write-plan generation only. No HTTP client or write function exists.
+- Contact and Deal plans are always held until legal counterparty, authorized contact, opportunity scope, commercial terms, currency, forecast basis, and Owner approval are evidenced.
+- Existing Company updates are preview-only and require Owner approval. New Company creation is held for duplicate review and approval.
+- Explicit outbox state transitions and a fail-closed requirement for a durable, atomic persistence adapter.
+- Node built-in tests; no runtime dependencies.
+
+## Trust boundaries and deployment requirements
+
+1. App A / central integration service owns OAuth credentials, approval state, and provider calls. App B is a workspace and must not receive provider refresh tokens or service-role secrets.
+2. Keep OAuth tokens server-side only. Use the provider connector's granted scopes; never put access/refresh tokens in browser state, URLs, logs, artifacts, or source control.
+3. Implement `nonceStore.claim` as an atomic unique insert with expiry in durable storage. The included in-memory test adapter is test-only.
+4. Implement OAuth `store.put` and `store.consume` using a durable server-side store with encryption at rest and atomic get-and-delete semantics. The included Map store is test-only.
+5. Implement the outbox adapter with database uniqueness on `event_id`, transactionally acquired leases, retry limits, dead-letter state, and audit records. The module does not ship a database adapter.
+6. Verify signatures against the exact raw body before JSON parsing. Enforce body size, timestamp skew, route allowlists, caller authorization, tenant binding, rate limits, and log redaction at the HTTP boundary.
+7. Use provider-specific OAuth redirect URI allowlists, issuer/audience checks where supported, PKCE, state, nonce, and least-privilege scopes. Do not use an app-scoped shared connector until its account ownership and data-sharing model are explicitly approved.
+8. No HubSpot writes are permitted by this draft. Existing Serpstat Company remains unchanged; Contacts, Deals, and pipeline creation remain held.
+
+## Local checks
+
+Requires Node.js 20+.
+
+```sh
+npm test
+npm run check
+```
+
+No dependency installation is required. These commands have not been run by a GitHub-hosted CI job at the time this draft was authored; see `evidence/VALIDATION.md` for the local result.
+
+## Out of scope
+
+- OAuth connection or user consent flow activation.
+- Live HubSpot/GitHub API requests or CRM record writes.
+- Common Room / Consensus ingestion or licensing.
+- Base44 application source modification or deployment.
+- Production database, secret manager, tenant isolation, retention policy, or operational monitoring.
+- Merge to `main`, production release, rollback, or restore.
+
+## Traceability
+
+See `docs/TRACEABILITY.md`, `docs/SECURITY-REVIEW.md`, and `evidence/SHA256SUMS.txt`.

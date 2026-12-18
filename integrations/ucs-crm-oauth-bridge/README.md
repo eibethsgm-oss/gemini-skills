@@ -46,7 +46,7 @@ No dependency installation is required. CI must be run on the dedicated implemen
 - Common Room / Consensus ingestion or licensing.
 - Live Base44 inbound/outbound endpoints or deployment; App A/B pure contract modules are included, but no active inter-app transport is enabled.
 - Applying the SQL migration to a real database, secret-manager provisioning, tenant isolation middleware, retention jobs, production monitoring, and real inter-app transport.
-- Live Base44 inbound/outbound endpoints: App A/B contain pure contract modules only; the platform does not currently expose an enabled workflow/outbox integration in these branches.
+
 - Merge to `main`, production release, rollback, or restore.
 
 ## Traceability

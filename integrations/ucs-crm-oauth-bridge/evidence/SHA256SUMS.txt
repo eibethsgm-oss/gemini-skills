@@ -1,0 +1,14 @@
+1dbf78ceccc42c12febafaae9ea994f1ad8dea2ea353e070dcafe1990965b128  ./README.md
+4e16e86a7040c1d1f4469389e2c5a956940121f33c742e63e2660e2bacef5548  ./docs/SECURITY-REVIEW.md
+5bb84a8ab276d1f48630af0c68f5048cdba336d4a291bc45c6423012f0b15dd6  ./docs/TRACEABILITY.md
+7df4deec8ef105b251e24151b2ad231cedcdbbcd1da38bce406a168f21f875a1  ./evidence/VALIDATION.md
+c9a73fe41c37bba87d533575e9ed02ef3b979c883c6d60629e30c9468583fbd0  ./package.json
+8a656465e2e0d911c16f5739ff04947d8c8c5f9bf77b095acd35b6348c0e0aad  ./src/crm-policy.js
+71c376cb76f56b4b9328ba80672d1bb1228a4a2ca34b007b02d108e48f68d341  ./src/index.js
+aeecb526de30ffd499f3591dae7c1cff67c278ede4b0ff216d2405b849646b20  ./src/oauth.js
+8a6d30665ee00c06a8ace00ff6036d19268685194af553400494f40f4ff0d22c  ./src/outbox.js
+e049fe8eb3badb89bd14a9145b038c5b5e94de04a9f07edaf6f811678951ad7d  ./src/security.js
+2c68377f2ab753d6568356b274ed4a9f4ce726ca1e090346e0630bf77327ac64  ./test/crm-policy.test.js
+6087060a0c7a613f54e1002bd99698fd2cbd2f33266304e141cea3240bf80e3d  ./test/oauth.test.js
+064ea7c783da7f008b91b0ad390dead0814d6030a74b087b3a088bb110e55701  ./test/outbox.test.js
+cdc660a4edebb2454bdc99cec9afd0346f7ffaa8180a57e08fecede14e92181f  ./test/security.test.js

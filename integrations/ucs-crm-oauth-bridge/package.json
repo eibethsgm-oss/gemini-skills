@@ -1,0 +1,8 @@
+{
+  "name": "@ibethsgm/ucs-crm-bridge-draft",
+  "version": "0.1.0-draft",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20.0.0" },
+  "scripts": { "test": "node --test", "lint": "node --check src/*.js && node --check test/*.js", "check": "npm run lint && npm test" }
+}

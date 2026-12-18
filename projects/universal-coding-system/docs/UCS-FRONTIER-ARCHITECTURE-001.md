@@ -67,7 +67,7 @@ G09 Human review: independent security review and Owner acceptance before produc
 - Base44 App A/B source branches have been inspected; no live cross-app dispatch or durable integration service has been verified.
 - Base44 workflows entitlement is reported disabled; no workflow was created or activated.
 - HubSpot onboarding remains incomplete; no CRM records changed.
-- Notion documentation update is pending verification in the canonical page.
+- Notion canonical architecture page updated with PR, Base44 checkpoints, CRM readiness and SHA-256 evidence.
 - Production, live OAuth, external API writes, merge to main, and deploy remain disabled.
 
 ## 11. Decision record

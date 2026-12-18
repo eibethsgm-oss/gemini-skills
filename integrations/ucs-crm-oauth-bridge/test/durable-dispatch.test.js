@@ -56,7 +56,7 @@ const makeEvent = () => createDispatchEvent({
 
 test('outbox enqueue is idempotent for same event and rejects changed payload', async () => {
   const s = store();
-  const record = createOutboxEnvelope({ eventId: taskId, taskId: correlationId, idempotencyKey: 'idem-key-00000001', payloadSha256: 'a'.repeat(64), body: '{}' });
+  const record = createOutboxEnvelope({ eventId: taskId, taskId: correlationId, idempotencyKey: 'idem-key-00000001', payloadSha256: 'a'.repeat(64), body: '{}', requestAuth: { timestamp: '1', nonce: 'nonce-0000000000001', signature: 'a'.repeat(64), method: 'POST', path: '/dispatch' } });
   assert.equal((await enqueueOutbox(s, record)).duplicate, false);
   assert.equal((await enqueueOutbox(s, record)).duplicate, true);
   await assert.rejects(() => enqueueOutbox(s, { ...record, eventId: correlationId }), { code: 'IDEMPOTENCY_CONFLICT' });

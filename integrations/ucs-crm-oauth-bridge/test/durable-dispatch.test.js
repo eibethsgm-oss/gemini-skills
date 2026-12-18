@@ -65,7 +65,7 @@ test('outbox enqueue is idempotent for same event and rejects changed payload', 
 
 test('only lease owner may complete an outbox record', async () => {
   const s = store();
-  await enqueueOutbox(s, createOutboxEnvelope({ eventId: taskId, taskId: correlationId, idempotencyKey: 'idem-key-00000002', payloadSha256: 'a'.repeat(64), body: '{}' }));
+  await enqueueOutbox(s, createOutboxEnvelope({ eventId: taskId, taskId: correlationId, idempotencyKey: 'idem-key-00000002', payloadSha256: 'a'.repeat(64), body: '{}', requestAuth: { timestamp: '1', nonce: 'nonce-0000000000002', signature: 'a'.repeat(64), method: 'POST', path: '/dispatch' } }));
   const lease = await claimOutbox(s, { workerId: 'worker-a' });
   assert.equal(lease.state, 'leased');
   await assert.rejects(() => finishOutbox(s, { eventId: taskId, workerId: 'worker-b', outcome: 'sent' }), { code: 'LEASE_LOST' });

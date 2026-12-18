@@ -8,3 +8,4 @@ export { assertDurableStore, createOutboxEnvelope, enqueueOutbox, claimOutbox, f
 export { createPostgresStore } from './postgres-store.js';
 export { createDispatchEvent, validateDispatchEvent, enqueueDispatch, deliverOne } from './dispatch.js';
 export { receiveDispatch } from './receiver.js';
+export { updateLeaseAuth } from './durable-outbox.js';

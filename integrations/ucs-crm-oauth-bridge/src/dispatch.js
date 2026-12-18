@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { canonicalJson } from './canonical-json.js';
 import { signRequest } from './security.js';
-import { createOutboxEnvelope, enqueueOutbox, claimOutbox, finishOutbox } from './durable-outbox.js';
+import { createOutboxEnvelope, enqueueOutbox, claimOutbox, finishOutbox, updateLeaseAuth } from './durable-outbox.js';
 
 export function createDispatchEvent({ taskId, correlationId, idempotencyKey, sourceSystem, targetSystem, actor, operation, capabilityScope, approvalReference, payload, now = new Date().toISOString() }) {
   const event = {

@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eibethsgm-oss/gemini-skills/blob/main/projects/universal-coding-system/schemas/ucs-sync-event-v1.schema.json",
+  "title": "UCS Sync Event v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "event_id",
+    "event_type",
+    "task_id",
+    "correlation_id",
+    "idempotency_key",
+    "source_system",
+    "target_system",
+    "occurred_at",
+    "actor",
+    "requested_operation",
+    "capability_scope",
+    "payload_sha256",
+    "approval_reference",
+    "payload"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "event_id": { "type": "string", "format": "uuid" },
+    "event_type": { "type": "string", "pattern": "^[a-z][a-z0-9]*(\\.[a-z][a-z0-9_-]*)+$" },
+    "task_id": { "type": "string", "format": "uuid" },
+    "correlation_id": { "type": "string", "format": "uuid" },
+    "idempotency_key": { "type": "string", "minLength": 16, "maxLength": 200 },
+    "source_system": { "enum": ["ucs_app_a", "ucs_app_b", "github", "hubspot", "notion"] },
+    "target_system": { "enum": ["ucs_app_a", "ucs_app_b", "github", "hubspot", "notion"] },
+    "occurred_at": { "type": "string", "format": "date-time" },
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["actor_type", "actor_id"],
+      "properties": {
+        "actor_type": { "enum": ["human", "agent", "service"] },
+        "actor_id": { "type": "string", "minLength": 1, "maxLength": 200 }
+      }
+    },
+    "requested_operation": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "capability_scope": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 120 }, "uniqueItems": true, "maxItems": 30 },
+    "payload_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "approval_reference": { "type": ["string", "null"], "maxLength": 200 },
+    "payload": { "type": "object" }
+  }
+}

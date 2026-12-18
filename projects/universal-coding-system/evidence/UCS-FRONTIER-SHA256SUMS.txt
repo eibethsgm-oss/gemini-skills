@@ -1,0 +1,4 @@
+1c8b109c5ae3e6772dc0445eb49f9d74ebfeeb2b06f21685ec45c311d63b1b47  projects/universal-coding-system/docs/UCS-FRONTIER-ARCHITECTURE-001.md
+4d5b17e40f2e9142055e8a322065ec3a62f09a6ca23d603af3e1d7602befc325  projects/universal-coding-system/docs/UCS-APP-A-B-CONTRACT-MAP-001.md
+96e5350a01ae24735aa707e0ca9e38d651e2548bdf41481eba2899ea0cfc3afa  projects/universal-coding-system/schemas/ucs-sync-event-v1.schema.json
+481699b2a896184be41699ef564182552678491c24d99c1acf8bba172af785e3  integrations/ucs-crm-oauth-bridge/test/sync-event-schema.test.js

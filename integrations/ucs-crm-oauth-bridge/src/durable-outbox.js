@@ -7,11 +7,12 @@ export function assertDurableStore(store) {
   return store;
 }
 
-export function createOutboxEnvelope({ eventId, taskId, idempotencyKey, payloadSha256, body, createdAt = new Date().toISOString() }) {
+export function createOutboxEnvelope({ eventId, taskId, idempotencyKey, payloadSha256, body, requestAuth, createdAt = new Date().toISOString() }) {
   if (![eventId, taskId, idempotencyKey].every((v) => typeof v === 'string' && v.length > 0)) throw new TypeError('eventId, taskId and idempotencyKey are required');
   if (!/^[a-f0-9]{64}$/.test(payloadSha256 ?? '')) throw new TypeError('payloadSha256 must be lowercase SHA-256 hex');
   if (!body || typeof body !== 'string') throw new TypeError('body must be canonical JSON text');
-  return { eventId, taskId, idempotencyKey, payloadSha256, body, state: 'pending', attempts: 0, createdAt, updatedAt: createdAt };
+  if (!requestAuth || !requestAuth.timestamp || !requestAuth.nonce || !requestAuth.signature || requestAuth.method !== 'POST' || !requestAuth.path) throw new TypeError('Signed request metadata is required');
+  return { eventId, taskId, idempotencyKey, payloadSha256, body, requestAuth, state: 'pending', attempts: 0, createdAt, updatedAt: createdAt };
 }
 
 export async function enqueueOutbox(store, record) {

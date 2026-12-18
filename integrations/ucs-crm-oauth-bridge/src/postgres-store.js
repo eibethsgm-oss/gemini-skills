@@ -32,6 +32,13 @@ export function createPostgresStore(pool) {
       await pool.query("UPDATE ucs_outbox SET state='dead', lease_owner=NULL, lease_until=NULL, updated_at=$1, last_error='max_attempts_exhausted' WHERE state IN ('pending','retry','leased') AND attempts >= $2 AND (state <> 'leased' OR lease_until <= $1)", [now, maxAttempts]);
       return null;
     },
+    async updateLeaseAuth({ eventId, workerId, requestAuth }) {
+      const result = await pool.query(
+        "UPDATE ucs_outbox SET request_auth=$3, updated_at=now() WHERE event_id=$1 AND lease_owner=$2 AND state='leased' RETURNING event_id",
+        [eventId, workerId, requestAuth]
+      );
+      return result.rows.length === 1;
+    },
     async finishOutbox({ eventId, workerId, outcome, now, errorCode, maxAttempts }) {
       const result = await pool.query(
         "UPDATE ucs_outbox SET state=$3, lease_owner=NULL, lease_until=NULL, available_at=CASE WHEN $3='retry' THEN $4::timestamptz + LEAST(POWER(2, attempts), 300) * INTERVAL '1 second' ELSE available_at END, last_error=$5, updated_at=$4 WHERE event_id=$1 AND lease_owner=$2 AND state='leased' AND attempts <= $6 RETURNING event_id, task_id, idempotency_key, payload_sha256, body, state, attempts, created_at, updated_at",

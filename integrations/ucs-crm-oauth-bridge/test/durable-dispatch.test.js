@@ -82,7 +82,7 @@ test('dispatch is durably enqueued without signing until a worker delivers it', 
   const s = store(), e = makeEvent();
   const queued = await enqueueDispatch({ store: s, event: e });
   assert.equal(queued.accepted, true);
-  assert.equal(queued.record.requestAuth, undefined);
+  assert.equal(queued.record.requestAuth, null);
   assert.equal(queued.record.payloadSha256, createHash('sha256').update(queued.record.body).digest('hex'));
 });
 

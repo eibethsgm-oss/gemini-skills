@@ -2,9 +2,7 @@ name: iBrainMis CI
 on:
   pull_request:
     paths: ['projects/ibrainmis/**', '.github/workflows/ibrainmis-ci.yml']
-  push:
-    branches: ['feature/ibrainmis-workplace-v1-2026-12-23']
-    paths: ['projects/ibrainmis/**', '.github/workflows/ibrainmis-ci.yml']
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -29,7 +27,5 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: ${{ matrix.node }}
-      - name: Syntax checks
-        run: npm run lint
-      - name: Unit and security tests
+      - name: Lint, unit and security tests
         run: npm run check

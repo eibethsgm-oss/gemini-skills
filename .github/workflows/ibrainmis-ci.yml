@@ -1,0 +1,31 @@
+name: iBrainMis CI
+on:
+  pull_request:
+    paths: ['projects/ibrainmis/**', '.github/workflows/ibrainmis-ci.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ibrainmis-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    name: iBrainMis / ${{ matrix.os }} / Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: ['20', '22', '24']
+    defaults:
+      run:
+        working-directory: projects/ibrainmis
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Lint, unit and security tests
+        run: npm run check

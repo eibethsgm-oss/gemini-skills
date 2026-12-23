@@ -1,0 +1,13 @@
+{
+  "name": "ibrainmis-workplace",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20.0.0" },
+  "scripts": {
+    "lint": "node --check src/index.js && node --check src/governance.js && node --check src/connectors.js && node --check src/planner.js && node --check src/audit.js",
+    "test": "node --test",
+    "security": "node --test tests/security.test.js",
+    "check": "npm run lint && npm test && npm run security"
+  }
+}

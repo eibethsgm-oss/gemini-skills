@@ -47,7 +47,7 @@ test('mutating connector action fails closed without Owner approval', async () =
     registry, connectorId: 'github', action: 'push', resource: 'repo/feature',
     input: {}, audit
   }), /owner-approval-required/);
-  assert.equal(audit.list()[0].allowed, false);
+  assert.equal(audit.list()[0].event.allowed, false);
 });
 
 test('audit chain detects altered evidence', () => {
